@@ -1,51 +1,31 @@
+version: '3.8'
+
 services:
-  mysql:
-    image: mysql:8
-    container_name: farmacia_mysql
-    restart: always
+  db:
+    image: mysql:8.0
+    container_name: farmacia-db
+    restart: unless-stopped
     environment:
-      MYSQL_ROOT_PASSWORD: root123
-      MYSQL_DATABASE: farmacia_db
+      MYSQL_ROOT_PASSWORD: admin
+      MYSQL_DATABASE: farmacia
+      MYSQL_USER: farmacia_user
+      MYSQL_PASSWORD: farmacia_pass
     ports:
       - "3307:3306"
     volumes:
-      - mysql_data:/var/lib/mysql
+      - db_data:/var/lib/mysql
     healthcheck:
       test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
       interval: 10s
       timeout: 5s
       retries: 5
 
-  backend:
-    build: .
-    container_name: farmacia_backend
-    restart: always
+  adminer:
+    image: adminer
+    container_name: farmacia-adminer
+    restart: unless-stopped
     ports:
-      - "3000:3000"
-    environment:
-      DATABASE_URL: "mysql://root:root123@mysql:3306/farmacia_db"
-      JWT_SECRET: "chave_secreta_farmacia_2026"
-      JWT_EXPIRES_IN: "8h"
-      PORT: 3000
-    depends_on:
-      mysql:
-        condition: service_healthy
-    command: >
-      sh -c "npx prisma db push &&
-             node dist/server.js"
-
-  phpmyadmin:
-    image: phpmyadmin
-    container_name: farmacia_phpmyadmin
-    restart: always
-    ports:
-      - "8080:80"
-    environment:
-      PMA_HOST: mysql
-      PMA_USER: root
-      PMA_PASSWORD: root123
-    depends_on:
-      - mysql
+      - "8080:8080"
 
 volumes:
-  mysql_data:
+  db_data:

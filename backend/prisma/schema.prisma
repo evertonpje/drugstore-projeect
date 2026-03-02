@@ -7,92 +7,80 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-model Voluntario {
-  id           Int       @id @default(autoincrement())
-  nome         String
-  senha        String
-  cpf          String    @unique
-  telefone     String
-  dataNasc     DateTime
-  isAdmin      Boolean   @default(false)
-  createdAt    DateTime  @default(now())
-  updatedAt    DateTime  @updatedAt
+model PessoaFisica {
+  id            Int            @id @default(autoincrement())
+  nome          String
+  cpf           String         @unique
+  telefone      String
+  administrador Administrador?
+  paciente      Paciente?
+  voluntario    Voluntario?
+}
 
-  receitas     Receita[] @relation("VoluntarioReceita")
-
-  @@map("voluntarios")
+model Administrador {
+  idPessoa Int          @id
+  login    String       @unique
+  senha    String
+  pessoa   PessoaFisica @relation(fields: [idPessoa], references: [id])
 }
 
 model Paciente {
-  id           Int       @id @default(autoincrement())
-  nome         String
-  cpf          String    @unique
-  telefone     String
-  dataNasc     DateTime
-  endereco     String
-  createdAt    DateTime  @default(now())
-  updatedAt    DateTime  @updatedAt
+  idPessoa       Int          @id
+  endereco       String
+  dataNascimento DateTime
+  pessoa         PessoaFisica @relation(fields: [idPessoa], references: [id])
+  receitas       Receita[]
+}
 
-  receitas     Receita[]
-
-  @@map("pacientes")
+model Voluntario {
+  idPessoa Int          @id
+  pastoral String
+  pessoa   PessoaFisica @relation(fields: [idPessoa], references: [id])
+  receitas Receita[]
 }
 
 model Medicamento {
-  id           Int       @id @default(autoincrement())
-  nomeComercial String
-  principioAtivo String
-  dosagem      String
-  laboratorio  String
-  lote         String
-  validade     DateTime
-  quantidade   Int       @default(0)
-  createdAt    DateTime  @default(now())
-  updatedAt    DateTime  @updatedAt
-
-  receitaItems ReceitaItem[]
-
-  @@map("medicamentos")
+  id                Int           @id @default(autoincrement())
+  nomeComercial     String
+  principioAtivo    String
+  dosagem           String
+  laboratorio       String
+  lote              String
+  validade          DateTime
+  quantidadeEstoque Int
+  estoqueMinimo     Int
+  itensReceita      ItemReceita[]
 }
 
 model Receita {
-  id           Int       @id @default(autoincrement())
-  data         DateTime
-  medico       String
-  pacienteId   Int
-  voluntarioId Int
-  createdAt    DateTime  @default(now())
-  updatedAt    DateTime  @updatedAt
-
-  paciente     Paciente   @relation(fields: [pacienteId], references: [id])
-  voluntario   Voluntario @relation("VoluntarioReceita", fields: [voluntarioId], references: [id])
-  itens        ReceitaItem[]
-  fila         Fila?
-
-  @@map("receitas")
+  id                Int              @id @default(autoincrement())
+  dataEmissao       DateTime
+  medicoResponsavel String
+  paciente          Paciente         @relation(fields: [pacienteId], references: [idPessoa])
+  pacienteId        Int
+  voluntario        Voluntario?      @relation(fields: [voluntarioId], references: [idPessoa])
+  voluntarioId      Int?
+  itens             ItemReceita[]
+  fila              FilaAtendimento?
 }
 
-model ReceitaItem {
-  id            Int         @id @default(autoincrement())
-  receitaId     Int
-  medicamentoId Int
-  quantidade    Int
-
-  receita       Receita     @relation(fields: [receitaId], references: [id], onDelete: Cascade)
-  medicamento   Medicamento @relation(fields: [medicamentoId], references: [id])
-
-  @@map("receita_itens")
+model ItemReceita {
+  id                  Int         @id @default(autoincrement())
+  quantidadePrescrita Int
+  quantidadeEntregue  Int
+  statusEntrega       Boolean
+  receita             Receita     @relation(fields: [receitaId], references: [id])
+  receitaId           Int
+  medicamento         Medicamento @relation(fields: [medicamentoId], references: [id])
+  medicamentoId       Int
 }
 
-model Fila {
-  id           Int       @id @default(autoincrement())
-  receitaId    Int       @unique
-  posicao      Int
-  entregue     Boolean   @default(false)
-  createdAt    DateTime  @default(now())
-  updatedAt    DateTime  @updatedAt
-
-  receita      Receita   @relation(fields: [receitaId], references: [id])
-
-  @@map("fila")
+model FilaAtendimento {
+  id          Int      @id @default(autoincrement())
+  posicao     Int
+  prioridade  String
+  status      String
+  horaEntrada DateTime
+  receita     Receita  @relation(fields: [receitaId], references: [id])
+  receitaId   Int      @unique
 }
