@@ -12,7 +12,7 @@ async function main() {
     update: {},
     create: {
       nome: 'admin',
-      senha: senhaHash,
+      senha:senhaHash,
       cpf: '000.000.000-00',
       telefone: '(00) 00000-0000',
       dataNasc: new Date('1990-01-01'),
