@@ -1,0 +1,6 @@
+node_modules/
+.env
+prisma/dev.db
+.npmrc
+.DS_Store
+.npm-cache/
